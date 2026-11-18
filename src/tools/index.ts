@@ -31,6 +31,7 @@ import { module as debugging } from './debugging.js';
 import { module as prefs } from './firefox-prefs.js';
 import { module as privileged } from './privileged-context.js';
 import { module as bidi } from './bidi.js';
+import { module as pageContent } from './page-content.js';
 
 export type { ToolDefinition, ToolEntry, ToolModule } from './module.js';
 
@@ -54,6 +55,7 @@ export const MODULES = [
   prefs,
   privileged,
   bidi,
+  pageContent,
 ] as const;
 
 export const MODULE_NAMES: string[] = MODULES.map((m) => m.name);

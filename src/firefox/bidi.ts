@@ -100,7 +100,48 @@ export type FirefoxCommands = Commands & {
     params: EmptyParams;
     returnType: { active: boolean };
   };
+  // Page-content modules (moz:pageExtractor, moz:summarization, moz:translation)
+  // are not in stock Firefox; a build without them answers "unknown command",
+  // which the tools surface as an error. Declared here so the typed sendCommand
+  // accepts them the same way it accepts the moz:debugging commands above.
+  'moz:pageExtractor.getText': {
+    params: { context: BrowsingContext.BrowsingContext; options?: PageExtractorOptions };
+    returnType: { text?: string; links?: string[] };
+  };
+  'moz:pageExtractor.getPageMetadata': {
+    params: { context: BrowsingContext.BrowsingContext };
+    returnType: PageExtractorMetadata;
+  };
+  'moz:pageExtractor.getHeadlessText': {
+    params: { url: string; anonymousFetch?: boolean };
+    returnType: { text?: string; links?: string[] };
+  };
+  'moz:summarization.summarize': {
+    params: { text: string; options?: Record<string, unknown> };
+    returnType: { summary?: string };
+  };
+  'moz:translation.translate': {
+    params: {
+      text: string;
+      sourceLanguage: string;
+      targetLanguage: string;
+      isHTML?: boolean;
+    };
+    returnType: { translatedText?: string };
+  };
 };
+
+/** Subset of PageExtractor GetTextOptions accepted over BiDi. */
+export type PageExtractorOptions = {
+  sufficientLength?: number;
+  sufficientTranscriptLength?: number;
+  justViewport?: boolean;
+  removeBoilerplate?: boolean;
+  useSimpleText?: boolean;
+};
+
+/** Result of moz:pageExtractor.getPageMetadata. Shape follows the platform actor. */
+export type PageExtractorMetadata = Record<string, unknown>;
 
 // webdriver-bidi-protocol uses ambient const enums AND we're using vitest
 // which implies typescript's isolatedModules is true, meaning that
