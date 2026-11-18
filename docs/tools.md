@@ -32,6 +32,7 @@ the Mozilla-internal build; the public package drops both.
 | `prefs` (privileged)      | 2     | -    | -     | -         | yes     | yes |
 | `privileged` (privileged) | 3     | -    | -     | -         | yes     | yes |
 | `bidi` (moz build)        | 1     | -    | -     | -         | yes     | yes |
+| `page-content`            | 4     | -    | -     | -         | -       | yes |
 
 ## Tools that accept `saveTo`
 
@@ -75,6 +76,7 @@ accepted paths.
 - [prefs](#prefs): Get and set Firefox preferences.
 - [privileged](#privileged): Access privileged ("chrome") browsing contexts.
 - [bidi](#bidi): Send raw WebDriver BiDi commands.
+- [page-content](#page-content): Extract, summarize and translate page content with Firefox's moz: BiDi modules.
 
 ## pages
 
@@ -734,3 +736,51 @@ Parameters:
 - `params` (object, optional) - Command parameters (default: {})
 - `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
 - `preview` (number, optional) - Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.
+
+## page-content
+
+Extract, summarize and translate page content with Firefox's moz: BiDi modules.
+
+### `extract_page_text`
+
+_Read-only._
+
+Extract the selected page's readable text and links with Firefox's page extractor (moz:pageExtractor.getText). removeBoilerplate drops navigation, headers and footers; justViewport limits it to what is on screen. Text is capped at maxLength (default 20000 chars).
+
+Parameters:
+
+- `removeBoilerplate` (boolean, optional) - Drop navigation, headers, footers and similar boilerplate.
+- `justViewport` (boolean, optional) - Only text currently visible in the viewport.
+- `sufficientLength` (integer, optional) - Stop extracting once this many characters are collected.
+- `maxLength` (number, optional) - Max characters to return inline (default: 20000).
+
+### `get_page_metadata`
+
+_Read-only._
+
+Get the selected page's metadata from Firefox's page extractor (moz:pageExtractor.getPageMetadata): word count, language, readability and structured-data types.
+
+No parameters.
+
+### `summarize_text`
+
+_Read-only._
+
+Summarize text with Firefox's on-device summarization model (moz:summarization.summarize). The first call can take several seconds while the model loads.
+
+Parameters:
+
+- `text` (string, required) - The text to summarize.
+
+### `translate_text`
+
+_Read-only._
+
+Translate text with Firefox's on-device translation (moz:translation.translate). Languages are BCP 47 codes such as "en", "de", "fr".
+
+Parameters:
+
+- `text` (string, required) - The text to translate.
+- `sourceLanguage` (string, required) - Language of the text, e.g. "de".
+- `targetLanguage` (string, required) - Language to translate into, e.g. "en".
+- `isHTML` (boolean, optional) - Treat text as HTML (default false).

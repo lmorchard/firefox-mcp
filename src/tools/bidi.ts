@@ -56,7 +56,8 @@ export const handleSendBidiCommand = defineToolHandler<typeof sendBidiCommandToo
 
     const send = firefox.sendBiDiCommand as (
       method: string,
-      params: Record<string, unknown>
+      params: Record<string, unknown>,
+      options?: { timeout?: number }
     ) => Promise<unknown>;
     const result = await send(method, params ?? {});
     const json = JSON.stringify(result, null, 2) ?? 'null';
