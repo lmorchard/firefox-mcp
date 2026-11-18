@@ -497,8 +497,12 @@ export class FirefoxClient {
    * Send raw BiDi command (for advanced operations)
    * @internal
    */
-  async sendBiDiCommand(method: string, params: Record<string, any> = {}): Promise<any> {
-    return await this.getBidi().sendCommand(method, params);
+  async sendBiDiCommand(
+    method: string,
+    params: Record<string, any> = {},
+    timeoutMs?: number
+  ): Promise<any> {
+    return await this.getBidi().sendCommand(method, params, timeoutMs);
   }
 
   /**

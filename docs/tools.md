@@ -2,7 +2,7 @@
 
 # Tool reference
 
-The server exposes 54 tools grouped into 16 modules. Which modules are
+The server exposes 58 tools grouped into 17 modules. Which modules are
 enabled depends on `--tool-preset` or `--tools`; see
 [Tool modules and presets](../README.md#tool-modules-and-presets) in the README.
 
@@ -29,6 +29,7 @@ Mozilla-internal build and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`; the public packag
 | `debugging`               | 6     | -    | -     | yes       | yes     | yes |
 | `prefs` (privileged)      | 2     | -    | -     | -         | yes     | yes |
 | `privileged` (privileged) | 4     | -    | -     | -         | yes     | yes |
+| `page-content`            | 4     | -    | -     | -         | -       | yes |
 
 ## Contents
 
@@ -48,6 +49,7 @@ Mozilla-internal build and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`; the public packag
 - [debugging](#debugging)
 - [prefs](#prefs)
 - [privileged](#privileged)
+- [page-content](#page-content)
 
 ## pages
 
@@ -648,3 +650,51 @@ Parameters:
 - `name` (string, optional) - Optional: Filter by partial name match (case-insensitive, e.g., "shopify")
 - `isActive` (boolean, optional) - Optional: Filter by enabled (true) or disabled (false) status
 - `isSystem` (boolean, optional) - Optional: Filter by system/built-in (true) or user-installed (false) extensions
+
+## page-content
+
+Extract, summarize and translate page content with Firefox's moz: BiDi modules.
+
+### `extract_page_text`
+
+_Read-only._
+
+Extract the selected page's readable text and links with Firefox's page extractor (moz:pageExtractor.getText). removeBoilerplate drops navigation, headers and footers; justViewport limits it to what is on screen. Text is capped at maxLength (default 20000 chars).
+
+Parameters:
+
+- `removeBoilerplate` (boolean, optional) - Drop navigation, headers, footers and similar boilerplate.
+- `justViewport` (boolean, optional) - Only text currently visible in the viewport.
+- `sufficientLength` (integer, optional) - Stop extracting once this many characters are collected.
+- `maxLength` (number, optional) - Max characters to return inline (default: 20000).
+
+### `get_page_metadata`
+
+_Read-only._
+
+Get the selected page's metadata from Firefox's page extractor (moz:pageExtractor.getPageMetadata): word count, language, readability and structured-data types.
+
+No parameters.
+
+### `summarize_text`
+
+_Read-only._
+
+Summarize text with Firefox's on-device summarization model (moz:summarization.summarize). The first call can take several seconds while the model loads.
+
+Parameters:
+
+- `text` (string, required) - The text to summarize.
+
+### `translate_text`
+
+_Read-only._
+
+Translate text with Firefox's on-device translation (moz:translation.translate). Languages are BCP 47 codes such as "en", "de", "fr".
+
+Parameters:
+
+- `text` (string, required) - The text to translate.
+- `sourceLanguage` (string, required) - Language of the text, e.g. "de".
+- `targetLanguage` (string, required) - Language to translate into, e.g. "en".
+- `isHTML` (boolean, optional) - Treat text as HTML (default false).

@@ -19,7 +19,11 @@ export class BiDiFacade extends EventEmitter {
     await bidi.subscribe(events);
   }
 
-  async sendCommand(method: string, params: Record<string, any> = {}): Promise<any> {
+  async sendCommand(
+    method: string,
+    params: Record<string, any> = {},
+    timeoutMs: number = 10000
+  ): Promise<any> {
     const bidi = await this.driver.getBidi();
     // bidi.socket is a Node.js `ws` WebSocket (EventEmitter-style), but typed as browser WebSocket
     const ws = bidi.socket as any;
@@ -59,7 +63,7 @@ export class BiDiFacade extends EventEmitter {
       setTimeout(() => {
         ws.off('message', messageHandler);
         reject(new Error(`BiDi command timeout: ${method}`));
-      }, 10000);
+      }, timeoutMs);
     });
   }
 

@@ -159,3 +159,37 @@ describe('BidiFacade sendCommand WebSocket readiness', () => {
     expect(mockWs.on).not.toHaveBeenCalled();
   });
 });
+
+// A caller can wait longer than the default for a slow command (summarization
+// loads a model on first use); the default stays 10 s for every other caller.
+describe('BidiFacade sendCommand timeout', () => {
+  const openSocket = () => ({ readyState: 1, send: vi.fn(), on: vi.fn(), off: vi.fn() });
+  const facadeFor = (ws: ReturnType<typeof openSocket>) =>
+    new BiDiFacade({ getBidi: vi.fn().mockResolvedValue({ socket: ws }) } as any);
+
+  it('uses the given timeout', async () => {
+    const ws = openSocket();
+    const started = Date.now();
+    await expect(facadeFor(ws).sendCommand('moz:summarization.summarize', {}, 50)).rejects.toThrow(
+      /BiDi command timeout: moz:summarization.summarize/u
+    );
+    expect(Date.now() - started).toBeLessThan(5000);
+    expect(ws.send).toHaveBeenCalledOnce();
+  });
+
+  it('keeps 10 s as the default', async () => {
+    vi.useFakeTimers();
+    try {
+      const ws = openSocket();
+      const pending = facadeFor(ws).sendCommand('test.method', {});
+      let settled = false;
+      pending.catch(() => {}).finally(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(9999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(pending).rejects.toThrow(/BiDi command timeout/u);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
