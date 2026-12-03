@@ -116,6 +116,16 @@ export type FirefoxCommands = Commands & {
     params: { url: string; anonymousFetch?: boolean };
     returnType: { text?: string; links?: string[] };
   };
+  'moz:pageExtractor.searchText': {
+    params: {
+      context: BrowsingContext.BrowsingContext;
+      query: string;
+      limit?: number;
+      ranking?: 'keyword' | 'hybrid';
+      removeBoilerplate?: boolean;
+    };
+    returnType: PageExtractorMetadata;
+  };
   'moz:summarization.summarize': {
     params: { text: string; options?: Record<string, unknown> };
     returnType: { summary?: string };
