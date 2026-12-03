@@ -189,6 +189,21 @@ the Mozilla-internal build: it sends any WebDriver BiDi command, so it gives acc
 other modules expose. The public package skips these modules even if requested and logs a
 warning naming the modules it dropped.
 
+### Page passage search
+
+Add `page-content` to the server's `--tools` list and point `--firefox-path` at a Firefox
+build with `moz:pageExtractor.searchText`. Call `search_page_text` with a query for
+keyword ranking. For `ranking: "hybrid"`, launch the automation profile with Firefox ML
+and Mozilla Remote Settings enabled:
+
+```text
+--pref browser.ml.enable=true
+--pref services.settings.server=https://firefox.settings.services.mozilla.com/v1
+```
+
+Firefox may download the embeddings model on the first hybrid request. The tool reports
+when it falls back to keyword ranking.
+
 ### Useful preferences (`--pref`)
 
 - remote.prefs.recommended=false. When Firefox runs in automation, it applies [RecommendedPreferences](https://searchfox.org/firefox-main/source/remote/shared/RecommendedPreferences.sys.mjs) that modify browser behavior for testing. Set remote.prefs.recommended to false to skip those and have a configuration closer to a regular Firefox instance.
