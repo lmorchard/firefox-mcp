@@ -1,5 +1,5 @@
 /**
- * Page content tools: extract, summarize and translate with Firefox's own
+ * Page content tools: extract, search, summarize and translate with Firefox's own
  * `moz:` WebDriver BiDi modules (moz:pageExtractor, moz:summarization,
  * moz:translation). These modules are not in stock Firefox; a build without
  * them answers "unknown command", which these tools return as a tool error.
@@ -14,7 +14,7 @@ import type { McpToolResponse } from '../types/common.js';
 
 const DEFAULT_MAX_LENGTH = 20000;
 const MAX_LINKS = 50;
-/** Summarization and translation load a model on first use; the BiDi default is 10 s. */
+/** Model-backed tools can load a model on first use; the BiDi default is 10 s. */
 export const MODEL_TIMEOUT_MS = 120000;
 
 function requireContext(contextId: string | null): string {
@@ -103,6 +103,62 @@ export const handleExtractPageText = defineToolHandler(
       }
     }
     return successResponse(parts.join('\n'));
+  }
+);
+
+export const searchPageTextTool = {
+  name: 'search_page_text',
+  description:
+    'Find relevant passages in the selected page without taking a snapshot or reading the whole page. ' +
+    'Use keyword for exact terms, or hybrid for related wording. Hybrid needs Firefox ML and may download a model. ' +
+    'Returns verbatim passages and their offsets, plus any truncation or ranking fallback.',
+  annotations: {
+    readOnlyHint: true,
+  },
+  inputSchema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'What to look for (up to 512 UTF-16 code units).' },
+      limit: {
+        type: 'integer',
+        description: 'Maximum passages, from 1 to 10 (default 5).',
+      },
+      ranking: {
+        type: 'string',
+        enum: ['keyword', 'hybrid'],
+        description: 'Ranking mode (default keyword).',
+      },
+      removeBoilerplate: {
+        type: 'boolean',
+        description: 'Prefer main article content when available (default false).',
+      },
+    },
+    required: ['query'],
+  },
+} as const satisfies ToolDefinition;
+
+export const handleSearchPageText = defineToolHandler(
+  async (input: unknown): Promise<McpToolResponse> => {
+    const args = (input ?? {}) as {
+      query?: unknown;
+      limit?: number;
+      ranking?: 'keyword' | 'hybrid';
+      removeBoilerplate?: boolean;
+    };
+    const query = requireString(args.query, 'query').trim();
+    if (!query || query.length > 512) {
+      throw new Error('query must contain 1 to 512 UTF-16 code units');
+    }
+    const { getFirefox } = await import('../index.js');
+    const firefox = await getFirefox();
+    const context = requireContext(firefox.getCurrentContextId());
+    const { limit, ranking, removeBoilerplate } = args;
+    const result = await firefox.sendBiDiCommand(
+      'moz:pageExtractor.searchText',
+      { context, query, limit, ranking, removeBoilerplate },
+      ranking === 'hybrid' ? MODEL_TIMEOUT_MS : undefined
+    );
+    return jsonResponse(result);
   }
 );
 
@@ -223,9 +279,11 @@ export const handleTranslateText = defineToolHandler(
 
 export const module = defineModule({
   name: 'page-content',
-  description: "Extract, summarize and translate page content with Firefox's moz: BiDi modules.",
+  description:
+    "Extract, search, summarize and translate page content with Firefox's moz: BiDi modules.",
   tools: [
     [extractPageTextTool, handleExtractPageText],
+    [searchPageTextTool, handleSearchPageText],
     [getPageMetadataTool, handleGetPageMetadata],
     [summarizeTextTool, handleSummarizeText],
     [translateTextTool, handleTranslateText],

@@ -2,7 +2,7 @@
 
 # Tool reference
 
-The server exposes 58 tools grouped into 17 modules. Which modules are
+The server exposes 59 tools grouped into 17 modules. Which modules are
 enabled depends on `--tool-preset` or `--tools`; see
 [Tool modules and presets](../README.md#tool-modules-and-presets) in the README.
 
@@ -29,7 +29,7 @@ Mozilla-internal build and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`; the public packag
 | `debugging`               | 6     | -    | -     | yes       | yes     | yes |
 | `prefs` (privileged)      | 2     | -    | -     | -         | yes     | yes |
 | `privileged` (privileged) | 4     | -    | -     | -         | yes     | yes |
-| `page-content`            | 4     | -    | -     | -         | -       | yes |
+| `page-content`            | 5     | -    | -     | -         | -       | yes |
 
 ## Contents
 
@@ -653,7 +653,7 @@ Parameters:
 
 ## page-content
 
-Extract, summarize and translate page content with Firefox's moz: BiDi modules.
+Extract, search, summarize and translate page content with Firefox's moz: BiDi modules.
 
 ### `extract_page_text`
 
@@ -667,6 +667,19 @@ Parameters:
 - `justViewport` (boolean, optional) - Only text currently visible in the viewport.
 - `sufficientLength` (integer, optional) - Stop extracting once this many characters are collected.
 - `maxLength` (number, optional) - Max characters to return inline (default: 20000).
+
+### `search_page_text`
+
+_Read-only._
+
+Find relevant passages in the selected page without taking a snapshot or reading the whole page. Use keyword for exact terms, or hybrid for related wording. Hybrid needs Firefox ML and may download a model. Returns verbatim passages and their offsets, plus any truncation or ranking fallback.
+
+Parameters:
+
+- `query` (string, required) - What to look for (up to 512 UTF-16 code units).
+- `limit` (integer, optional) - Maximum passages, from 1 to 10 (default 5).
+- `ranking` (`keyword` | `hybrid`, optional) - Ranking mode (default keyword).
+- `removeBoilerplate` (boolean, optional) - Prefer main article content when available (default false).
 
 ### `get_page_metadata`
 
