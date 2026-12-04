@@ -667,6 +667,7 @@ Parameters:
 - `justViewport` (boolean, optional) - Only text currently visible in the viewport.
 - `sufficientLength` (integer, optional) - Stop extracting once this many characters are collected.
 - `maxLength` (number, optional) - Max characters to return inline (default: 20000).
+- `waitForText` (boolean, optional) - Retry an empty read briefly after navigation or while the page renders.
 
 ### `get_page_metadata`
 

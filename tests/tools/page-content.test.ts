@@ -98,6 +98,40 @@ describe('extract_page_text', () => {
     expect(text(r)).toMatch(/truncated.*50/u);
   });
 
+  it('opts into waiting and reports the URL that supplied the text', async () => {
+    const url = 'https://example.com/login';
+    const { firefox, calls } = fakeFirefox(() => ({
+      text: 'Sign in',
+      links: [],
+      timedOut: false,
+      url,
+    }));
+    mockGetFirefox.mockResolvedValue(firefox);
+    const response = await handleExtractPageText({ waitForText: true });
+    expect(calls).toEqual([
+      {
+        method: 'moz:pageExtractor.getText',
+        params: { context: 'ctx-1', options: {}, waitForText: true },
+      },
+    ]);
+    expect(text(response)).toBe(`Page URL: ${url}\nSign in`);
+  });
+
+  it('reports an expired wait without presenting an empty page as a result', async () => {
+    const { firefox } = fakeFirefox(() => ({ text: '', links: [], timedOut: true, url: null }));
+    mockGetFirefox.mockResolvedValue(firefox);
+    const response = await handleExtractPageText({ waitForText: true });
+    expect(text(response)).toBe('Timed out waiting for readable page text.');
+  });
+
+  it('reports older fx4a builds that ignore waitForText', async () => {
+    const { firefox } = fakeFirefox(() => ({ text: '', links: [] }));
+    mockGetFirefox.mockResolvedValue(firefox);
+    const response = await handleExtractPageText({ waitForText: true });
+    expect(response.isError).toBe(true);
+    expect(text(response)).toContain('does not support waitForText');
+  });
+
   it('reports an unsupported build as a tool error, not a crash', async () => {
     const { firefox } = fakeFirefox(() => {
       throw new Error('unknown command: moz:pageExtractor.getText');
