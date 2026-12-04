@@ -105,8 +105,13 @@ export type FirefoxCommands = Commands & {
   // which the tools surface as an error. Declared here so the typed sendCommand
   // accepts them the same way it accepts the moz:debugging commands above.
   'moz:pageExtractor.getText': {
-    params: { context: BrowsingContext.BrowsingContext; options?: PageExtractorOptions };
-    returnType: { text?: string; links?: string[] };
+    params: {
+      context: BrowsingContext.BrowsingContext;
+      options?: PageExtractorOptions;
+      /** Retry briefly for readable text after navigation. Firefox builds without it omit timedOut/url. */
+      waitForText?: boolean;
+    };
+    returnType: { text?: string; links?: string[]; timedOut?: boolean; url?: string };
   };
   'moz:pageExtractor.getPageMetadata': {
     params: { context: BrowsingContext.BrowsingContext };
