@@ -63,6 +63,10 @@ export const extractPageTextTool = {
         type: 'number',
         description: 'Max characters to return inline (default: 20000).',
       },
+      waitForText: {
+        type: 'boolean',
+        description: 'Retry an empty read briefly after navigation or while the page renders.',
+      },
     },
   },
 } as const satisfies ToolDefinition;
@@ -74,6 +78,7 @@ export const handleExtractPageText = defineToolHandler<typeof extractPageTextToo
       justViewport?: boolean;
       sufficientLength?: number;
       maxLength?: number;
+      waitForText?: boolean;
     };
     const { getFirefox } = await import('../index.js');
     const firefox = await getFirefox();
@@ -84,11 +89,25 @@ export const handleExtractPageText = defineToolHandler<typeof extractPageTextToo
         options[key] = args[key];
       }
     }
-    const result = await firefox.sendBiDiCommand('moz:pageExtractor.getText', { context, options });
+    const result = await firefox.sendBiDiCommand('moz:pageExtractor.getText', {
+      context,
+      options,
+      ...(args.waitForText ? { waitForText: true } : {}),
+    });
+    if (args.waitForText && typeof result?.timedOut !== 'boolean') {
+      throw new Error('This Firefox build does not support waitForText.');
+    }
     const full = typeof result?.text === 'string' ? result.text : '';
     const maxLength = args.maxLength ?? DEFAULT_MAX_LENGTH;
     const shown = full.length > maxLength ? full.slice(0, maxLength) : full;
     const parts = [shown];
+    if (args.waitForText) {
+      if (result.timedOut) {
+        parts[0] = 'Timed out waiting for readable page text.';
+      } else {
+        parts.unshift(`Page URL: ${result.url}`);
+      }
+    }
     if (shown.length < full.length) {
       parts.push(`\n[truncated: showing ${shown.length} of ${full.length} chars]`);
     }
