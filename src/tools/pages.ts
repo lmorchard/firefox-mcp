@@ -53,6 +53,16 @@ function waitSuffix(wait: BrowsingContext.ReadinessState | undefined): string {
   return wait ? ` (waited for: ${wait})` : '';
 }
 
+function assertNonJavascriptURL(url: string) {
+  if (!url || typeof url !== 'string') {
+    throw new Error('url parameter is required and must be a string');
+  }
+  // url may be relative, so we pass a base URL
+  if (new URL(url, 'https://example.com').protocol === 'javascript:') {
+    throw new Error('javascript: URLs are not allowed');
+  }
+}
+
 // Tool definitions
 export const listPagesTool = {
   name: 'list_pages',
@@ -196,9 +206,7 @@ export const handleNewPage = defineToolHandler<typeof newPageTool>(
   async function handleNewPage(args): Promise<McpToolResponse> {
     const { url, wait } = args;
 
-    if (!url || typeof url !== 'string') {
-      throw new Error('url parameter is required and must be a string');
-    }
+    assertNonJavascriptURL(url);
 
     const waitFor = parseWait(wait);
 
@@ -215,9 +223,7 @@ export const handleNavigatePage = defineToolHandler<typeof navigatePageTool>(
   async function handleNavigatePage(args): Promise<McpToolResponse> {
     const { url, wait } = args;
 
-    if (!url || typeof url !== 'string') {
-      throw new Error('url parameter is required and must be a string');
-    }
+    assertNonJavascriptURL(url);
 
     const waitFor = parseWait(wait);
 
