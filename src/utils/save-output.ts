@@ -117,9 +117,10 @@ export async function assertAllowedPath(
   }
 
   // Any profile Firefox has used, including ones this server knows nothing about.
-  const parent = dirname(candidate);
-  if (isFirefoxProfile(parent)) {
-    throw refusal(`resolves inside the Firefox profile ${parent}`);
+  for (let parent = candidate; dirname(parent) !== parent; parent = dirname(parent)) {
+    if (isFirefoxProfile(parent)) {
+      throw refusal(`resolves inside the Firefox profile ${parent}`);
+    }
   }
 }
 

@@ -31,7 +31,7 @@ const mockArgs = vi.hoisted(() => ({
 }));
 vi.mock('../../../src/index.js', () => ({ args: mockArgs }));
 
-import { saveOutput, isWithinRoot } from '../../../src/utils/save-output.js';
+import { saveOutput, isWithinRoot, assertAllowedPath } from '../../../src/utils/save-output.js';
 
 describe('saveOutput', () => {
   const tempDir = join(tmpdir(), `save-output-test-${process.pid}`);
@@ -184,18 +184,26 @@ describe('saveOutput', () => {
       expect(existsSync(join(profile, 'user.js'))).toBe(false);
     });
 
-    it('should reject a directory that looks like a Firefox profile', async () => {
+    it('should reject a file path inside a directory that looks like a Firefox profile', async () => {
       // No configuration points here: recognised by its contents, which covers
       // a profile reached with --connect-existing or named at runtime.
       const profile = join(cwdDir, 'some-profile');
-      mkdirSync(profile, { recursive: true });
+      mkdirSync(join(profile, 'nested'), { recursive: true });
       writeFileSync(join(profile, 'places.sqlite'), '');
-      const target = relative(process.cwd(), join(profile, 'user.js'));
 
-      await expect(saveOutput('data', target, 'get-page-text', 'txt')).rejects.toThrow(
-        'Firefox profile'
-      );
+      const paths = [
+        join(profile, 'user.js'),
+        join(profile, 'nested', 'result.json'),
+        join(profile, 'missing', 'deeper', 'result.json'),
+      ];
+      for (const path of paths) {
+        await expect(
+          saveOutput('data', relative(process.cwd(), path), 'get-page-text', 'txt')
+        ).rejects.toThrow('Firefox profile');
+      }
       expect(existsSync(join(profile, 'user.js'))).toBe(false);
+      expect(existsSync(join(profile, 'nested', 'result.json'))).toBe(false);
+      expect(existsSync(join(profile, 'missing'))).toBe(false);
     });
 
     it('should reject paths inside an unmarked profile path', async () => {
@@ -258,6 +266,37 @@ describe('saveOutput', () => {
       expect(saved.path).toContain('snapshot-');
       expect(saved.path.endsWith('.txt')).toBe(true);
     });
+  });
+});
+
+describe('assertAllowedPath', () => {
+  const cwdDir = join(process.cwd(), `save-output-cwd-${process.pid}`);
+
+  beforeEach(() => {
+    mockArgs.unrestrictedSavePaths = false;
+    mockArgs.profilePath = undefined;
+    mockArgs.outputFile = undefined;
+  });
+
+  afterEach(() => {
+    for (const dir of [MOCK_HOME, cwdDir]) {
+      if (existsSync(dir)) {
+        removeDir(dir);
+      }
+    }
+  });
+
+  it('should reject a directory path inside a directory that looks like a Firefox profile', async () => {
+    const profile = join(cwdDir, 'some-profile');
+    mkdirSync(join(profile, 'nested'), { recursive: true });
+    writeFileSync(join(profile, 'places.sqlite'), '');
+
+    const paths = [profile, join(profile, 'nested'), join(profile, 'missing', 'deeper')];
+    for (const path of paths) {
+      await expect(assertAllowedPath(relative(process.cwd(), path), path)).rejects.toThrow(
+        'Firefox profile'
+      );
+    }
   });
 });
 
