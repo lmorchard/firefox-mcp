@@ -196,7 +196,7 @@ describe('BidiFacade sendCommand timeout', () => {
     const ws = openSocket();
     const started = Date.now();
     await expect(
-      facadeFor(ws).sendCommand('moz:summarization.summarize', {}, { timeout: 50 })
+      facadeFor(ws).sendCommand('moz:summarization.summarize', { text: 'x' }, { timeout: 50 })
     ).rejects.toThrow(/BiDi command timeout: moz:summarization.summarize/u);
     expect(Date.now() - started).toBeLessThan(5000);
     expect(ws.send).toHaveBeenCalledOnce();
@@ -206,7 +206,7 @@ describe('BidiFacade sendCommand timeout', () => {
     vi.useFakeTimers();
     try {
       const ws = openSocket();
-      const pending = facadeFor(ws).sendCommand('test.method', {});
+      const pending = facadeFor(ws).sendCommand('browser.getUserContexts', {});
       let settled = false;
       pending.catch(() => {}).finally(() => (settled = true));
       await vi.advanceTimersByTimeAsync(9999);
