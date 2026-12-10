@@ -30,7 +30,11 @@ function fakeFirefox(answer: (method: string, params: Record<string, unknown>) =
       getCurrentDialog: () => null,
       raceAgainstDialogOpened: (fn: () => unknown) => fn(),
       sendBiDiCommand: vi.fn(
-        async (method: string, params: Record<string, unknown>, _options?: { timeout?: number }) => {
+        async (
+          method: string,
+          params: Record<string, unknown>,
+          _options?: { timeout?: number }
+        ) => {
           calls.push({ method, params });
           return answer(method, params);
         }
