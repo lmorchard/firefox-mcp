@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   extractPageTextTool,
+  searchPageTextTool,
   getPageMetadataTool,
   summarizeTextTool,
   translateTextTool,
   handleExtractPageText,
+  handleSearchPageText,
   handleGetPageMetadata,
   handleSummarizeText,
   handleTranslateText,
@@ -58,9 +60,10 @@ describe('page-content module', () => {
     }
   });
 
-  it('declares the four tools, all read-only', () => {
+  it('declares the page content tools as read-only', () => {
     for (const tool of [
       extractPageTextTool,
+      searchPageTextTool,
       getPageMetadataTool,
       summarizeTextTool,
       translateTextTool,
@@ -69,9 +72,49 @@ describe('page-content module', () => {
       expect(tool.description.length).toBeGreaterThan(0);
     }
     expect(extractPageTextTool.name).toBe('extract_page_text');
+    expect(searchPageTextTool.name).toBe('search_page_text');
     expect(getPageMetadataTool.name).toBe('get_page_metadata');
     expect(summarizeTextTool.name).toBe('summarize_text');
     expect(translateTextTool.name).toBe('translate_text');
+  });
+});
+
+describe('search_page_text', () => {
+  beforeEach(() => mockGetFirefox.mockReset());
+
+  it('searches the selected context and passes through the reported ranking and bounds', async () => {
+    const result = {
+      passages: [{ text: 'Startup warnings', offset: 204 }],
+      ranking: 'keyword',
+      truncated: true,
+      fallback: 'semantic-unavailable',
+    };
+    const { firefox } = fakeFirefox(() => result);
+    mockGetFirefox.mockResolvedValue(firefox);
+    const response = await handleSearchPageText({
+      query: '  startup  ',
+      ranking: 'hybrid',
+      limit: 1,
+      removeBoilerplate: true,
+    });
+    expect(firefox.sendBiDiCommand).toHaveBeenCalledOnce();
+    expect(firefox.sendBiDiCommand).toHaveBeenCalledWith(
+      'moz:pageExtractor.searchText',
+      { context: 'ctx-1', query: 'startup', ranking: 'hybrid', limit: 1, removeBoilerplate: true },
+      { timeout: MODEL_TIMEOUT_MS }
+    );
+    expect(JSON.parse(text(response))).toEqual(result);
+  });
+
+  it('rejects a blank query without issuing a BiDi command', async () => {
+    // The handler cannot avoid getFirefox(): defineToolHandler's dialog guard
+    // calls it before the handler body runs. What must hold is that validation
+    // fails before any command reaches the browser.
+    const { firefox } = fakeFirefox(() => ({}));
+    mockGetFirefox.mockResolvedValue(firefox);
+    const response = await handleSearchPageText({ query: '  ' });
+    expect(response.isError).toBe(true);
+    expect(firefox.sendBiDiCommand).not.toHaveBeenCalled();
   });
 });
 
